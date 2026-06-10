@@ -1,0 +1,1123 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Schedule</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --cream: #FAF6F0;
+    --warm-white: #FDF9F4;
+    --ink: #2C2420;
+    --ink-light: #7A6A62;
+    --accent: #C17F5A;
+    --accent-light: #E8C4A8;
+    --soft-green: #8BAF8A;
+    --soft-blue: #8AAABF;
+    --soft-lavender: #A896BF;
+    --soft-rose: #C4888A;
+    --soft-yellow: #C9B06A;
+    --border: #E8DDD4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .date-line {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--ink-light);
+    letter-spacing: 0.05em;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--ink-light);
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--soft-green);
+    animation: pulse 2s infinite;
+  }
+
+  .status-dot.closed { background: var(--soft-rose); animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* MAIN LAYOUT */
+  .layout {
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  /* CLOCK */
+  .clock-wrap {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  #clockCanvas {
+    cursor: pointer;
+    border-radius: 50%;
+    filter: drop-shadow(0 4px 24px rgba(193,127,90,0.15));
+  }
+
+  .clock-hint {
+    font-size: 11px;
+    color: var(--ink-light);
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.6;
+  }
+
+  .add-section-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .add-section-btn:hover { background: #A86B44; transform: translateY(-1px); }
+  .add-section-btn:disabled { background: var(--ink-light); cursor: not-allowed; transform: none; }
+
+  /* SECTIONS PANEL */
+  .sections-panel {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--ink);
+  }
+
+  .progress-badge {
+    font-size: 12px;
+    color: var(--ink-light);
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px 10px;
+  }
+
+  /* SECTION CARD */
+  .section-card {
+    background: var(--warm-white);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .section-card:hover {
+    border-color: var(--accent-light);
+    box-shadow: 0 2px 12px rgba(193,127,90,0.08);
+  }
+
+  .section-card.closed-state {
+    opacity: 0.65;
+  }
+
+  .section-card.all-done {
+    background: linear-gradient(135deg, var(--warm-white) 0%, #F5F9F4 100%);
+  }
+
+  .section-card.all-done .section-header {
+    background: transparent;
+  }
+
+  .done-check {
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 9px;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .name-done {
+    text-decoration: line-through;
+    color: var(--ink-light) !important;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .section-color-bar {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .section-time {
+    font-size: 12px;
+    color: var(--ink-light);
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  .section-name {
+    font-size: 14px;
+    font-weight: 500;
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    cursor: text;
+  }
+
+  .section-progress {
+    font-size: 11px;
+    color: var(--ink-light);
+    flex-shrink: 0;
+  }
+
+  .section-delete {
+    background: none;
+    border: none;
+    color: var(--ink-light);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 0 2px;
+    opacity: 0.5;
+    transition: opacity 0.15s;
+    line-height: 1;
+  }
+  .section-delete:hover { opacity: 1; color: var(--soft-rose); }
+
+  .section-body {
+    border-top: 1px solid var(--border);
+    padding: 10px 14px 12px;
+  }
+
+  /* MISSIONS */
+  .mission-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .mission-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+
+  .mission-item:hover { background: rgba(193,127,90,0.06); }
+
+  .mission-check {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent-light);
+    appearance: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .mission-check:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .mission-check:checked::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 4px;
+    width: 5px; height: 3px;
+    border-left: 1.5px solid white;
+    border-bottom: 1.5px solid white;
+    transform: rotate(-45deg);
+  }
+
+  .mission-check:disabled { cursor: not-allowed; opacity: 0.5; }
+
+  .mission-text {
+    font-size: 13px;
+    flex: 1;
+    color: var(--ink);
+    cursor: default;
+    line-height: 1.4;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .mission-text.done {
+    text-decoration: line-through;
+    color: var(--ink-light);
+  }
+
+  .mission-del {
+    background: none;
+    border: none;
+    color: var(--ink-light);
+    cursor: pointer;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    padding: 0 2px;
+    line-height: 1;
+  }
+
+  .mission-item:hover .mission-del { opacity: 0.6; }
+  .mission-del:hover { opacity: 1 !important; color: var(--soft-rose); }
+  .mission-del:disabled { display: none; }
+
+  .add-mission-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .add-mission-input {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .add-mission-input:focus { border-color: var(--accent-light); }
+  .add-mission-input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .add-mission-btn {
+    background: var(--cream);
+    border: 1px solid var(--accent-light);
+    border-radius: 8px;
+    color: var(--accent);
+    font-size: 18px;
+    width: 28px;
+    cursor: pointer;
+    transition: background 0.15s;
+    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .add-mission-btn:hover { background: var(--accent-light); }
+  .add-mission-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* CLOSED OVERLAY */
+  .closed-banner {
+    display: none;
+    background: rgba(196,136,138,0.12);
+    border: 1px solid rgba(196,136,138,0.3);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--soft-rose);
+    text-align: center;
+    margin: 8px 0 4px;
+  }
+
+  /* EMPTY STATE */
+  .empty-hint {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--ink-light);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .empty-hint .big { font-size: 32px; display: block; margin-bottom: 8px; }
+
+  /* MODAL for section creation */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(44,36,32,0.35);
+    backdrop-filter: blur(2px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--warm-white);
+    border-radius: 18px;
+    padding: 28px 28px 24px;
+    width: 320px;
+    max-width: 90vw;
+    box-shadow: 0 8px 40px rgba(44,36,32,0.18);
+  }
+
+  .modal h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+
+  .modal p {
+    font-size: 12px;
+    color: var(--ink-light);
+    margin-bottom: 18px;
+  }
+
+  .modal label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-light);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    margin-top: 12px;
+  }
+
+  .modal label:first-of-type { margin-top: 0; }
+
+  .modal input[type="text"],
+  .modal input[type="time"],
+  .modal select {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .modal input:focus, .modal select:focus { border-color: var(--accent); }
+
+  .color-swatches {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .color-swatch {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2.5px solid transparent;
+    transition: transform 0.1s, border-color 0.1s;
+  }
+
+  .color-swatch.selected { border-color: var(--ink); transform: scale(1.15); }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .btn-cancel {
+    flex: 1;
+    padding: 9px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-light);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn-cancel:hover { background: var(--cream); }
+
+  .btn-create {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-weight: 500;
+  }
+
+  .btn-create:hover { background: #A86B44; }
+
+  /* SECTION EDIT TIME MODAL */
+  .time-edit-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(44,36,32,0.3);
+    backdrop-filter: blur(2px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .time-edit-modal.open { display: flex; }
+
+  #clockCanvas {
+    width: 380px;
+    height: 380px;
+  }
+
+  @media (max-width: 640px) {
+    .layout { flex-direction: column; align-items: center; }
+    h1 { font-size: 28px; }
+    .clock-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    #clockCanvas {
+      width: min(88vw, 340px) !important;
+      height: min(88vw, 340px) !important;
+    }
+    .sections-panel { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DAILY <em>PLANNER</em></h1>
+  <div class="date-line" id="dateLine"></div>
+  <div class="status-bar">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText"></span>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="clock-wrap">
+    <canvas id="clockCanvas" width="320" height="320"></canvas>
+    <p class="clock-hint">원을 클릭하면 섹션 경계를 추가할 수 있어요.<br>섹션을 선택 후 시간을 조정하세요.</p>
+    <button class="add-section-btn" id="addSectionBtn" onclick="openModal()">+ 섹션 추가</button>
+  </div>
+
+  <div class="sections-panel" id="sectionsPanel">
+    <div class="panel-header">
+      <span class="panel-title">Today's Missions</span>
+      <span class="progress-badge" id="progressBadge">0 / 0</span>
+    </div>
+    <div id="sectionList">
+      <div class="empty-hint">
+        <span class="big">🕘</span>
+        섹션을 추가해서<br>오늘의 계획을 세워보세요!
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Section Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>새 섹션 추가</h2>
+    <p>시간 범위와 섹션 이름을 설정해 주세요.</p>
+
+    <label>섹션 이름</label>
+    <input type="text" id="sectionNameInput" placeholder="예: 아침 루틴, 공부 시간…" maxlength="20">
+
+    <label>시작 시간</label>
+    <input type="time" id="sectionStartInput" value="09:00">
+
+    <label>종료 시간</label>
+    <input type="time" id="sectionEndInput" value="12:00">
+
+    <label>색상</label>
+    <div class="color-swatches" id="colorSwatches"></div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-create" onclick="createSection()">만들기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = [
+  '#C17F5A','#8BAF8A','#8AAABF','#A896BF',
+  '#C4888A','#C9B06A','#88BBAA','#B09A7A'
+];
+
+let sections = [];
+let selectedColor = COLORS[0];
+let isClosed = false;
+let animFrame;
+const canvas = document.getElementById('clockCanvas');
+const ctx = canvas.getContext('2d');
+
+// Dynamic sizing — recalculate when canvas CSS size changes
+let CX, CY, R, INNER_R;
+
+function resizeCanvas() {
+  const size = canvas.offsetWidth || 320;
+  canvas.width = size;
+  canvas.height = size;
+  CX = size / 2;
+  CY = size / 2;
+  R = size * 0.406;    // ~130/320
+  INNER_R = size * 0.172; // ~55/320
+}
+
+window.addEventListener('resize', () => { resizeCanvas(); renderClock(); });
+
+// ── INIT ──────────────────────────────────────────────────────────
+function init() {
+  buildColorSwatches();
+  loadData();
+  resizeCanvas();
+  updateStatus();
+  renderClock();
+  renderSections();
+  setInterval(tick, 10000);
+}
+
+function tick() {
+  updateStatus();
+  renderClock();
+  renderSections(); // re-render to update closed state
+}
+
+// ── STORAGE ───────────────────────────────────────────────────────
+function saveData() {
+  localStorage.setItem('dailySchedule_v2', JSON.stringify({ sections, date: todayStr() }));
+}
+
+function loadData() {
+  const raw = localStorage.getItem('dailySchedule_v2');
+  if (!raw) return;
+  const d = JSON.parse(raw);
+  if (d.date === todayStr()) sections = d.sections || [];
+  else sections = []; // new day = fresh start
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+// ── STATUS ────────────────────────────────────────────────────────
+function updateStatus() {
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const totalMin = h * 60 + m;
+  const openMin = 9 * 60;   // 09:00
+  const closeMin = 21 * 60; // 21:00
+
+  isClosed = totalMin < openMin || totalMin >= closeMin;
+
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  const btn = document.getElementById('addSectionBtn');
+
+  const dateOpts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('dateLine').textContent = now.toLocaleDateString('ko-KR', dateOpts);
+
+  if (totalMin < openMin) {
+    dot.className = 'status-dot closed';
+    txt.textContent = '오전 9시에 오픈됩니다';
+    btn.disabled = true;
+  } else if (totalMin >= closeMin) {
+    dot.className = 'status-dot closed';
+    txt.textContent = '오후 9시 마감 — 오늘도 수고했어요 🌙';
+    btn.disabled = true;
+  } else {
+    dot.className = 'status-dot';
+    const rem = closeMin - totalMin;
+    txt.textContent = `마감까지 ${Math.floor(rem/60)}시간 ${rem%60}분 남았어요`;
+    btn.disabled = false;
+  }
+}
+
+// ── COLOR SWATCHES ────────────────────────────────────────────────
+function buildColorSwatches() {
+  const cont = document.getElementById('colorSwatches');
+  COLORS.forEach(c => {
+    const s = document.createElement('div');
+    s.className = 'color-swatch' + (c === selectedColor ? ' selected' : '');
+    s.style.background = c;
+    s.onclick = () => {
+      selectedColor = c;
+      document.querySelectorAll('.color-swatch').forEach(el => el.classList.remove('selected'));
+      s.classList.add('selected');
+    };
+    cont.appendChild(s);
+  });
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────
+function openModal() {
+  if (isClosed) return;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.getElementById('sectionNameInput').focus();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+function timeToMinutes(str) {
+  const [h, m] = str.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function minutesToTime(min) {
+  const h = Math.floor(min / 60) % 24;
+  const m = min % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+function createSection() {
+  const name = document.getElementById('sectionNameInput').value.trim() || '새 섹션';
+  const start = document.getElementById('sectionStartInput').value;
+  const end = document.getElementById('sectionEndInput').value;
+  const startMin = timeToMinutes(start);
+  const endMin = timeToMinutes(end);
+
+  if (startMin >= endMin) {
+    alert('종료 시간이 시작 시간보다 늦어야 해요.');
+    return;
+  }
+
+  // Check overlap
+  for (const s of sections) {
+    const sStart = timeToMinutes(s.start);
+    const sEnd = timeToMinutes(s.end);
+    if (startMin < sEnd && endMin > sStart) {
+      alert(`"${s.name}" 섹션과 시간이 겹쳐요. 다른 시간대를 선택해 주세요.`);
+      return;
+    }
+  }
+
+  sections.push({
+    id: Date.now(),
+    name,
+    start,
+    end,
+    color: selectedColor,
+    missions: [],
+    open: true
+  });
+
+  sections.sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
+  saveData();
+  closeModal();
+  renderClock();
+  renderSections();
+
+  // Reset
+  document.getElementById('sectionNameInput').value = '';
+}
+
+// ── CLOCK CANVAS ──────────────────────────────────────────────────
+function hourToAngle(h24) {
+  // 0h = top, clockwise. 24h full circle
+  return (h24 / 24) * Math.PI * 2 - Math.PI / 2;
+}
+
+function renderClock() {
+  ctx.clearRect(0, 0, 320, 320);
+
+  // Background circle
+  ctx.beginPath();
+  ctx.arc(CX, CY, R + 16, 0, Math.PI * 2);
+  ctx.fillStyle = '#FDF9F4';
+  ctx.fill();
+
+  // Shadow ring
+  ctx.beginPath();
+  ctx.arc(CX, CY, R + 16, 0, Math.PI * 2);
+  ctx.strokeStyle = '#E8DDD4';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Draw sections
+  sections.forEach(sec => {
+    const startH = timeToMinutes(sec.start) / 60;
+    const endH = timeToMinutes(sec.end) / 60;
+    const a1 = hourToAngle(startH);
+    const a2 = hourToAngle(endH);
+
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.arc(CX, CY, R, a1, a2);
+    ctx.closePath();
+
+    // Fill
+    ctx.fillStyle = sec.color + '55';
+    ctx.fill();
+
+    // Arc border
+    ctx.beginPath();
+    ctx.arc(CX, CY, R, a1, a2);
+    ctx.strokeStyle = sec.color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Radial dividers
+    [a1, a2].forEach(a => {
+      ctx.beginPath();
+      ctx.moveTo(CX + INNER_R * Math.cos(a), CY + INNER_R * Math.sin(a));
+      ctx.lineTo(CX + R * Math.cos(a), CY + R * Math.sin(a));
+      ctx.strokeStyle = sec.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    // Label
+    const midA = (a1 + a2) / 2;
+    const labelR = (R + INNER_R) / 2 + 4;
+    const lx = CX + labelR * Math.cos(midA);
+    const ly = CY + labelR * Math.sin(midA);
+
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(midA + Math.PI / 2);
+    ctx.fillStyle = sec.color;
+    ctx.font = 'bold 9.5px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = sec.name.length > 6 ? sec.name.slice(0,6)+'…' : sec.name;
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+
+    // Mission progress dots
+    if (sec.missions.length > 0) {
+      const done = sec.missions.filter(m => m.done).length;
+      const dotAngle = midA;
+      const dotR = R - 10;
+      const dx = CX + dotR * Math.cos(dotAngle);
+      const dy = CY + dotR * Math.sin(dotAngle);
+      ctx.beginPath();
+      ctx.arc(dx, dy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = done === sec.missions.length ? sec.color : '#FDF9F4';
+      ctx.fill();
+      ctx.strokeStyle = sec.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = done === sec.missions.length ? 'white' : sec.color;
+      ctx.font = 'bold 7px DM Sans';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(done, dx, dy);
+    }
+  });
+
+  // Inner white circle
+  ctx.beginPath();
+  ctx.arc(CX, CY, INNER_R, 0, Math.PI * 2);
+  ctx.fillStyle = '#FAF6F0';
+  ctx.fill();
+  ctx.strokeStyle = '#E8DDD4';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Hour marks
+  for (let h = 0; h < 24; h++) {
+    const a = hourToAngle(h);
+    const isMain = h % 6 === 0;
+    const tickOuter = R + 14;
+    const tickInner = R + (isMain ? 4 : 8);
+
+    ctx.beginPath();
+    ctx.moveTo(CX + tickInner * Math.cos(a), CY + tickInner * Math.sin(a));
+    ctx.lineTo(CX + tickOuter * Math.cos(a), CY + tickOuter * Math.sin(a));
+    ctx.strokeStyle = isMain ? '#7A6A62' : '#C8BDB5';
+    ctx.lineWidth = isMain ? 1.5 : 0.8;
+    ctx.stroke();
+
+    if (isMain) {
+      const numR = INNER_R - 14;
+      const nx = CX + numR * Math.cos(a);
+      const ny = CY + numR * Math.sin(a);
+      ctx.fillStyle = '#7A6A62';
+      ctx.font = '10px DM Sans';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(h === 0 ? '24' : h, nx, ny);
+    } else if (h % 3 === 0) {
+      const numR = INNER_R - 14;
+      const nx = CX + numR * Math.cos(a);
+      const ny = CY + numR * Math.sin(a);
+      ctx.fillStyle = '#B0A099';
+      ctx.font = '8.5px DM Sans';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(h, nx, ny);
+    }
+  }
+
+  // Current time hand
+  const now = new Date();
+  const nowH = now.getHours() + now.getMinutes() / 60;
+  const nowA = hourToAngle(nowH);
+  ctx.beginPath();
+  ctx.moveTo(CX, CY);
+  ctx.lineTo(CX + (R - 8) * Math.cos(nowA), CY + (R - 8) * Math.sin(nowA));
+  ctx.strokeStyle = '#C17F5A';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(CX, CY, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#C17F5A';
+  ctx.fill();
+
+  // Time label in center
+  const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  ctx.fillStyle = '#2C2420';
+  ctx.font = 'bold 13px DM Sans';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(timeStr, CX, CY + 18);
+}
+
+// ── SECTIONS PANEL ────────────────────────────────────────────────
+function renderSections() {
+  const list = document.getElementById('sectionList');
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  if (sections.length === 0) {
+    list.innerHTML = `<div class="empty-hint"><span class="big">🕘</span>섹션을 추가해서<br>오늘의 계획을 세워보세요!</div>`;
+    document.getElementById('progressBadge').textContent = '0 / 0';
+    return;
+  }
+
+  let totalMissions = 0, doneMissions = 0;
+  sections.forEach(s => {
+    totalMissions += s.missions.length;
+    doneMissions += s.missions.filter(m => m.done).length;
+  });
+
+  document.getElementById('progressBadge').textContent = `${doneMissions} / ${totalMissions}`;
+
+  list.innerHTML = '';
+  sections.forEach((sec, si) => {
+    const endMin = timeToMinutes(sec.end);
+    const isPast = nowMin >= endMin;
+    const isBeforeOpen = nowMin < 9 * 60;
+    const isLocked = isClosed || (isPast && !isBeforeOpen);
+
+    const doneSec = sec.missions.filter(m => m.done).length;
+    const totalSec = sec.missions.length;
+    const isAllDone = totalSec > 0 && doneSec === totalSec;
+
+    const card = document.createElement('div');
+    card.className = 'section-card' + (isLocked ? ' closed-state' : '') + (isAllDone ? ' all-done' : '');
+    card.style.borderColor = isAllDone ? sec.color : sec.color + '88';
+
+    card.innerHTML = `
+      <div class="section-header" onclick="toggleSection(${si})">
+        <div class="section-color-bar${isAllDone ? ' done-check' : ''}" style="background:${sec.color}">${isAllDone ? '✓' : ''}</div>
+        <span class="section-time">${sec.start} – ${sec.end}</span>
+        <input class="section-name${isAllDone ? ' name-done' : ''}" value="${escHtml(sec.name)}"
+          onclick="event.stopPropagation()"
+          onblur="renameSection(${si}, this.value)"
+          onkeydown="if(event.key==='Enter')this.blur()"
+          ${isLocked ? 'readonly' : ''}>
+        <span class="section-progress" style="color:${isAllDone ? sec.color : ''};font-weight:${isAllDone ? '600' : '400'}">${isAllDone ? '✓ 완료' : `${doneSec}/${totalSec}`}</span>
+        <button class="section-delete" onclick="event.stopPropagation(); deleteSection(${si})" title="섹션 삭제">×</button>
+      </div>
+      ${sec.open ? `
+      <div class="section-body">
+        ${isLocked && isPast ? `<div class="closed-banner">이 시간대는 마감되었어요 🔒</div>` : ''}
+        ${isClosed && !isPast ? `<div class="closed-banner">오전 9시 ~ 오후 9시에 수정 가능해요</div>` : ''}
+        <div class="mission-list" id="mlist-${si}">
+          ${sec.missions.map((m, mi) => `
+            <div class="mission-item">
+              <input type="checkbox" class="mission-check" ${m.done ? 'checked' : ''} 
+                ${isLocked ? 'disabled' : ''}
+                onchange="toggleMission(${si},${mi},this.checked)">
+              <span class="mission-text ${m.done ? 'done' : ''}">${escHtml(m.text)}</span>
+              <button class="mission-del" onclick="deleteMission(${si},${mi})" ${isLocked ? 'disabled' : ''}>×</button>
+            </div>
+          `).join('')}
+        </div>
+        ${!isLocked ? `
+        <div class="add-mission-row">
+          <input type="text" class="add-mission-input" id="minput-${si}"
+            placeholder="미션 입력 후 Enter 또는 +"
+            maxlength="50"
+            onkeydown="if(event.key==='Enter') addMission(${si})">
+          <button class="add-mission-btn" onclick="addMission(${si})">+</button>
+        </div>` : ''}
+      </div>` : ''}
+    `;
+
+    list.appendChild(card);
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── INTERACTIONS ──────────────────────────────────────────────────
+function toggleSection(si) {
+  sections[si].open = !sections[si].open;
+  saveData();
+  renderSections();
+}
+
+function renameSection(si, val) {
+  sections[si].name = val.trim() || '섹션';
+  saveData();
+  renderClock();
+  renderSections();
+}
+
+function deleteSection(si) {
+  if (!confirm(`"${sections[si].name}" 섹션을 삭제할까요?`)) return;
+  sections.splice(si, 1);
+  saveData();
+  renderClock();
+  renderSections();
+}
+
+function addMission(si) {
+  const inp = document.getElementById(`minput-${si}`);
+  const text = inp.value.trim();
+  if (!text) return;
+  sections[si].missions.push({ text, done: false });
+  saveData();
+  renderClock();
+  renderSections();
+  // Re-focus
+  const newInp = document.getElementById(`minput-${si}`);
+  if (newInp) newInp.focus();
+}
+
+function toggleMission(si, mi, checked) {
+  sections[si].missions[mi].done = checked;
+  saveData();
+  renderClock();
+  renderSections();
+}
+
+function deleteMission(si, mi) {
+  sections[si].missions.splice(mi, 1);
+  saveData();
+  renderClock();
+  renderSections();
+}
+
+// ── CLOCK CLICK — add boundary ────────────────────────────────────
+canvas.addEventListener('click', e => {
+  if (isClosed) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = 320 / rect.width;
+  const scaleY = 320 / rect.height;
+  const x = (e.clientX - rect.left) * scaleX - CX;
+  const y = (e.clientY - rect.top) * scaleY - CY;
+  const dist = Math.sqrt(x*x + y*y);
+  if (dist < INNER_R || dist > R + 16) return;
+
+  // angle → hours
+  let angle = Math.atan2(y, x) + Math.PI / 2;
+  if (angle < 0) angle += Math.PI * 2;
+  const hour = (angle / (Math.PI * 2)) * 24;
+  const snapped = Math.round(hour * 2) / 2; // 30-min snap
+  const timeStr = minutesToTime(Math.round(snapped * 60));
+
+  // Set modal start to clicked time
+  document.getElementById('sectionStartInput').value = timeStr;
+  const endH = Math.min(snapped + 3, 23.5);
+  document.getElementById('sectionEndInput').value = minutesToTime(Math.round(endH * 60));
+  openModal();
+});
+
+init();
+</script>
+</body>
+</html>
